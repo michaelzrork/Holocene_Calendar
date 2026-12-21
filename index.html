@@ -44,8 +44,44 @@
     <link rel="stylesheet" href="css/styles.css">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+    <script>
+    /* UTM tags (from the github.io redirect, or anyone's tagged link) stay in the address
+       bar only until both counters have recorded the visit, then they're cleared, keeping
+       any other query and the #hash. GoatCounter reads location.search when it counts, so it
+       is told not to count on its own (no_onload) and is counted here; Google Analytics gets a
+       second after gtag.js loads, which is when it sends its page_view. Each side also reports done if it is blocked or skipped,
+       and a 5 s timer clears the tags whatever happens. */
+    window.goatcounter = { no_onload: true };
+    (function () {
+        var waiting = 2, cleared = false;
+        function strip() {
+            if (cleared) return; cleared = true;
+            try {
+                var q = new URLSearchParams(location.search), had = false;
+                Array.from(q.keys()).forEach(function (k) { if (k.indexOf('utm_') === 0) { q.delete(k); had = true; } });
+                if (had) { var qs = q.toString(); history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + location.hash); }
+            } catch (e) {}
+        }
+        window.hoopyCounted = function () { if (--waiting <= 0) strip(); };
+        setTimeout(strip, 5000);
+        window.hoopyGoatCount = function () {
+            var go = function () {
+                if (document.visibilityState === 'hidden') {
+                    var f = function () {
+                        if (document.visibilityState !== 'visible') return;
+                        document.removeEventListener('visibilitychange', f); go();
+                    };
+                    return document.addEventListener('visibilitychange', f);
+                }
+                try { window.goatcounter.count(); } catch (e) {}
+                hoopyCounted();
+            };
+            if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+        };
+    })();
+    </script>
     <script data-goatcounter="https://holocenecalendar.goatcounter.com/count"
-        async src="//gc.zgo.at/count.js"></script>
+        async src="//gc.zgo.at/count.js" onload="hoopyGoatCount()" onerror="hoopyCounted()"></script>
     <script>
     /* Google Analytics (G-H80MDBQB0N). Counts only on holocenecalendar.byhoopy.com,
        never in an automated browser (navigator.webdriver), and never in a browser
@@ -68,9 +104,13 @@
             t.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9999;background:#111;color:#eee;border:1px solid #444;padding:10px 16px;border-radius:6px;font:14px/1.4 system-ui,sans-serif;max-width:calc(100vw - 32px)';
             document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3200);
         });
-        if (off || navigator.webdriver || location.hostname !== 'holocenecalendar.byhoopy.com') return;
+        if (off || navigator.webdriver || location.hostname !== 'holocenecalendar.byhoopy.com') return hoopyCounted();
         var s = document.createElement('script'); s.async = true;
         s.src = 'https://www.googletagmanager.com/gtag/js?id=G-H80MDBQB0N';
+        // gtag.js sends its page_view (reading the live URL) right after it loads; give it a
+        // second before the UTM cleanup above may clear the tags. Blocked: report done now.
+        s.onload = function () { setTimeout(hoopyCounted, 1000); };
+        s.onerror = hoopyCounted;
         document.head.appendChild(s);
         gtag('js', new Date()); gtag('config', 'G-H80MDBQB0N');
     })();
