@@ -4,10 +4,20 @@
     <meta charset="UTF-8">
     <!-- GitHub Pages can't send a server redirect, so the github.io copy forwards visitors to the
          real domain here, first thing, keeping any query string and #hash. Vercel serves the same
-         file on holocenecalendar.byhoopy.com, where this check does nothing. -->
+         file on holocenecalendar.byhoopy.com, where this check does nothing.
+         A redirect makes the browser report github.io as the referrer, which would hide where the
+         visitor really came from (YouTube, Reddit...). So the original referrer rides along as UTM
+         tags, which Google Analytics and GoatCounter both read. Tags already on the link win. -->
     <script>
         if (location.hostname.endsWith('github.io')) {
-            location.replace('https://holocenecalendar.byhoopy.com/' + location.search + location.hash);
+            var q = new URLSearchParams(location.search), ref = '';
+            try { ref = new URL(document.referrer).hostname; } catch (e) {}
+            if (!q.has('utm_source')) {
+                q.set('utm_source', ref || 'github.io');
+                q.set('utm_medium', ref ? 'referral' : 'redirect');
+                if (!q.has('utm_campaign')) q.set('utm_campaign', 'github_redirect');
+            }
+            location.replace('https://holocenecalendar.byhoopy.com/?' + q.toString() + location.hash);
         }
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
